@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <title>Timer</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        :root {
+            --primary-color: #818cf8;
+            --accent-glow: rgba(129, 140, 248, 0.5);
+            --text-color: #e2e8f0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        body {
+            height: 100vh;
+            background: #020617;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-color);
+        }
+
+
+        .rain-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            background: linear-gradient(to bottom, #020617, #0f172a);
+        }
+
+        .drop {
+            position: absolute;
+            background: linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,0.4));
+            width: 1px;
+            height: 80px;
+            top: -100px;
+            animation: fall linear infinite;
+        }
+
+        @keyframes fall {
+            to { transform: translateY(110vh); }
+        }
+
+        /* Glassmorphism Card */
+        .card {
+            position: relative;
+            z-index: 10;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 50px 40px;
+            border-radius: 40px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            text-align: center;
+            width: 380px;
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(129, 140, 248, 0.3);
+        }
+
+        /* Taymer Doirasi */
+        .timer-circle {
+            position: relative;
+            width: 260px;
+            height: 260px;
+            margin: 0 auto 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            background: conic-gradient(var(--primary-color) 0deg, rgba(255,255,255,0.05) 0deg);
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .timer-inner {
+            width: 240px;
+            height: 240px;
+            background: #0f172a;
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        #time {
+            font-size: 48px;
+            font-weight: 700;
+            letter-spacing: -2px;
+            font-variant-numeric: tabular-nums;
+            text-shadow: 0 0 20px var(--accent-glow);
+        }
+
+        #ms {
+            font-size: 18px;
+            color: var(--primary-color);
+            margin-top: -5px;
+            opacity: 0.8;
+        }
+
+        /* Boshqaruv tugmalari */
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        button {
+            padding: 15px;
+            border: none;
+            border-radius: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: white;
+            font-size: 15px;
+        }
+
+        .btn-main {
+            background: var(--primary-color);
+            grid-column: span 2;
+            box-shadow: 0 10px 15px -3px var(--accent-glow);
+        }
+
+        .btn-reset { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.2); }
+        .btn-music { background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); }
+
+        button:hover { transform: scale(1.02); filter: brightness(1.1); }
+        button:active { transform: scale(0.98); }
+
+        /* Fayl yuklash va Volume */
+        .audio-section {
+            border-top: 1px solid rgba(255,255,255,0.1);
+            padding-top: 20px;
+        }
+
+        .file-input-label {
+            display: block;
+            font-size: 12px;
+            color: #94a3b8;
+            margin-bottom: 10px;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        input[type="file"] { display: none; }
+
+        input[type="range"] {
+            width: 100%;
+            height: 4px;
+            accent-color: var(--primary-color);
+            cursor: pointer;
+        }
+
+        .status-text {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-top: 15px;
+            color: #64748b;
+        }
+    </style>
+</head>
+<body>
+
+<div class="rain-container" id="rain"></div>
+
+<div class="card">
+    <div class="timer-circle" id="circle">
+        <div class="timer-inner">
+            <div id="time">00:00:00</div>
+            <div id="ms">.00</div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button class="btn-main" id="startBtn" onclick="toggleTimer()">Start Focus</button>
+        <button class="btn-reset" onclick="resetTimer()">Reset</button>
+        <button class="btn-music" id="musicBtn" onclick="toggleMusic()">Music: Off</button>
+    </div>
+
+    <div class="audio-section">
+        <label class="file-input-label" for="audioFile">📂 O'z muzikangizni tanlang (.mp3)</label>
+        <input type="file" id="audioFile" accept="audio/*" onchange="loadLocalFile(event)">
+        <input type="range" min="0" max="1" step="0.01" value="0.5" oninput="setVolume(this.value)">
+    </div>
+
+    <div class="status-text" id="status">Ready to Focus</div>
+</div>
+
+<audio id="player" loop></audio>
+
+<script>
+    // 1. Yomg'ir yaratish
+    function createRain() {
+        const container = document.getElementById('rain');
+        const dropCount = 100;
+        for (let i = 0; i < dropCount; i++) {
+            const drop = document.createElement('div');
+            drop.className = 'drop';
+            drop.style.left = Math.random() * 100 + '%';
+            drop.style.animationDuration = (Math.random() * 0.5 + 0.5) + 's';
+            drop.style.animationDelay = Math.random() * 2 + 's';
+            drop.style.opacity = Math.random() * 0.5;
+            container.appendChild(drop);
+        }
+    }
+    createRain();
+
+    // 2. Taymer Logikasi
+    let startTime, elapsedTime = 0, timerInterval;
+    let isRunning = false;
+    const timeDisplay = document.getElementById('time');
+    const msDisplay = document.getElementById('ms');
+    const circle = document.getElementById('circle');
+    const startBtn = document.getElementById('startBtn');
+    const player = document.getElementById('player');
+
+    function toggleTimer() {
+        if (!isRunning) {
+            startTime = Date.now() - elapsedTime;
+            timerInterval = setInterval(updateTime, 10);
+            startBtn.textContent = 'Pause';
+            startBtn.style.background = '#facc15';
+            startBtn.style.color = '#000';
+            document.getElementById('status').textContent = 'Focusing...';
+            isRunning = true;
+            if (player.src) player.play().catch(e => {});
+        } else {
+            clearInterval(timerInterval);
+            elapsedTime = Date.now() - startTime;
+            startBtn.textContent = 'Continue';
+            startBtn.style.background = 'var(--primary-color)';
+            startBtn.style.color = '#fff';
+            document.getElementById('status').textContent = 'Paused';
+            isRunning = false;
+            player.pause();
+        }
+    }
+
+    function updateTime() {
+        const now = Date.now();
+        const diff = now - startTime;
+        
+        const h = Math.floor(diff / 3600000);
+        const m = Math.floor((diff % 3600000) / 60000);
+        const s = Math.floor((diff % 60000) / 1000);
+        const ms = Math.floor((diff % 1000) / 10);
+
+        timeDisplay.textContent = 
+            `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        msDisplay.textContent = `.${String(ms).padStart(2, '0')}`;
+
+        const deg = ((diff / 1000) % 60) * 6;
+        circle.style.background = `conic-gradient(var(--primary-color) ${deg}deg, rgba(255,255,255,0.05) 0deg)`;
+    }
+
+    function resetTimer() {
+        clearInterval(timerInterval);
+        elapsedTime = 0;
+        isRunning = false;
+        timeDisplay.textContent = "00:00:00";
+        msDisplay.textContent = ".00";
+        circle.style.background = `conic-gradient(var(--primary-color) 0deg, rgba(255,255,255,0.05) 0deg)`;
+        startBtn.textContent = 'Start Focus';
+        startBtn.style.background = 'var(--primary-color)';
+        document.getElementById('status').textContent = 'Ready to Focus';
+        player.pause();
+    }
+
+    // 3. Audio Logikasi
+    function loadLocalFile(event) {
+        const file = event.target.files[0];
+        if (file) {
+            const url = URL.createObjectURL(file);
+            player.src = url;
+            document.getElementById('musicBtn').textContent = 'Music: Ready';
+            document.getElementById('status').textContent = 'Music Loaded';
+        }
+    }
+
+    function toggleMusic() {
+        if (!player.src) {
+            alert("Iltimos, avval fayl tanlang!");
+            return;
+        }
+        if (player.paused) {
+            player.play();
+            document.getElementById('musicBtn').textContent = 'Music: On';
+        } else {
+            player.pause();
+            document.getElementById('musicBtn').textContent = 'Music: Off';
+        }
+    }
+
+    function setVolume(v) {
+        player.volume = v;
+    }
+</script>
+
+</body>
+</html>
